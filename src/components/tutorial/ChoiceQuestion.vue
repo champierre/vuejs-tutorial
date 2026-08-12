@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 /**
  * 選択式の設問。演習パネル (ExercisePanel) と理解チェック (KnowledgeCheck) の
@@ -12,7 +12,7 @@ const props = defineProps({
   prompt: { type: String, required: true },
   choices: { type: Array, required: true },
   label: { type: String, default: '設問' },
-  // 設問が切り替わったことを検知するためのキー
+  // 設問が切り替わったことを検知するためのキー。並び順の種にも使う
   resetKey: { type: [String, Number], default: 0 },
 })
 
@@ -20,6 +20,35 @@ const emit = defineEmits(['correct'])
 
 const selected = ref(null)
 const attempts = ref(0)
+
+// 文字列から 32bit のハッシュを作る。並び順の種にする
+function hashString(text) {
+  let hash = 0
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash)
+}
+
+/**
+ * 選択肢を並べ替える。
+ *
+ * 教材データでは正解を先頭に書いているので、そのまま出すと
+ * 「いつも 1 番目が正解」になり、読まなくても当たってしまう。
+ *
+ * Math.random() は使わない。再訪や再描画のたびに並びが変わると、
+ * 一度見た設問の位置関係が崩れて学習の妨げになる。
+ * resetKey は設問ごとに一意なので、これを種にすれば
+ * 「設問ごとに違う並び」かつ「同じ設問なら常に同じ並び」になる。
+ */
+const orderedChoices = computed(() => {
+  const list = props.choices.map((choice, index) => ({ choice, index }))
+  const seed = hashString(String(props.resetKey))
+
+  // 種から決まる回転量とし、選択肢数が変わっても破綻しないようにする
+  const offset = seed % list.length
+  return [...list.slice(offset), ...list.slice(0, offset)]
+})
 
 watch(
   () => props.resetKey,
@@ -32,10 +61,15 @@ watch(
 function choose(index) {
   selected.value = index
   attempts.value += 1
-  if (props.choices[index].correct) emit('correct')
+  if (orderedChoices.value[index].choice.correct) emit('correct')
 }
 
 const isChosen = (index) => selected.value === index
+
+// 選択後に出すフィードバック。並べ替え後の位置で引く
+const selectedChoice = computed(() =>
+  selected.value === null ? null : orderedChoices.value[selected.value].choice,
+)
 </script>
 
 <template>
@@ -44,42 +78,42 @@ const isChosen = (index) => selected.value === index
     <p class="question__prompt">{{ prompt }}</p>
 
     <ul class="question__choices">
-      <li v-for="(choice, index) in choices" :key="index">
+      <li v-for="(item, index) in orderedChoices" :key="item.index">
         <button
           type="button"
           class="question__choice"
           :class="{
-            'question__choice--correct': isChosen(index) && choice.correct,
-            'question__choice--wrong': isChosen(index) && !choice.correct,
+            'question__choice--correct': isChosen(index) && item.choice.correct,
+            'question__choice--wrong': isChosen(index) && !item.choice.correct,
           }"
           @click="choose(index)"
         >
           <!-- 正誤を色だけで表さない。記号とテキストを併用する -->
           <span class="question__mark" aria-hidden="true">
-            <template v-if="isChosen(index) && choice.correct">✓</template>
+            <template v-if="isChosen(index) && item.choice.correct">✓</template>
             <template v-else-if="isChosen(index)">✕</template>
             <template v-else>○</template>
           </span>
-          <span>{{ choice.text }}</span>
+          <span>{{ item.choice.text }}</span>
         </button>
       </li>
     </ul>
 
     <p
-      v-if="selected !== null"
+      v-if="selectedChoice"
       class="question__feedback"
       :class="
-        choices[selected].correct
+        selectedChoice.correct
           ? 'question__feedback--correct'
           : 'question__feedback--wrong'
       "
       aria-live="polite"
     >
-      <strong>{{ choices[selected].correct ? '正解' : 'もう一度' }}:</strong>
-      {{ choices[selected].feedback }}
+      <strong>{{ selectedChoice.correct ? '正解' : 'もう一度' }}:</strong>
+      {{ selectedChoice.feedback }}
     </p>
 
-    <p v-if="selected !== null && !choices[selected].correct" class="question__retry">
+    <p v-if="selectedChoice && !selectedChoice.correct" class="question__retry">
       選び直せます。誤答は記録されません。
     </p>
   </section>

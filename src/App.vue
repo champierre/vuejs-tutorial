@@ -130,8 +130,11 @@ watch(currentStep, () => {
 .shell__body {
   flex: 1;
   display: grid;
-  /* 左: 進捗 / 中央: 説明と課題 / 右: 実行プレビュー */
-  grid-template-columns: 15rem minmax(0, 1fr) 23rem;
+  /* 左: 進捗 / 中央: 説明と課題 / 右: 実行プレビュー
+     中央は読みやすさのため 46rem で頭打ちにし、余った幅はプレビュー側へ渡す。
+     中央カラムを 1fr にして中身だけ max-width で止めると、
+     広い画面でカラムの右側に空白の帯が残り、4 つ目のペインのように見えてしまう */
+  grid-template-columns: 15rem minmax(0, 46rem) minmax(23rem, 1fr);
   min-height: 0;
 }
 
@@ -149,7 +152,6 @@ watch(currentStep, () => {
 .shell__lesson {
   padding: 1.4rem 1.6rem 4rem;
   overflow-y: auto;
-  max-width: 46rem;
 }
 
 .shell__preview {
@@ -191,7 +193,6 @@ watch(currentStep, () => {
   /* モバイルは 説明 → コード → 実行プレビュー の順に縦積みする */
   .shell__lesson {
     padding: 1.1rem 0.9rem 1.5rem;
-    max-width: none;
   }
 
   .shell__preview {

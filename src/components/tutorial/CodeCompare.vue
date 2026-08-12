@@ -13,7 +13,9 @@ const props = defineProps({
   highlight: { type: Array, default: () => [] },
 })
 
-const view = ref('after')
+// 最初は Before を見せる。「このままだと何が問題か」を読んだ直後に
+// 問題のあるコードが目に入り、After と比べる流れになる
+const view = ref('before')
 
 const lines = computed(() => {
   const source = view.value === 'before' ? props.beforeCode : props.afterCode
