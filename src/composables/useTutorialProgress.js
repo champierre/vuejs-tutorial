@@ -11,8 +11,14 @@ import { totalSteps } from '../data/steps.js'
  * サブパス配下に置かれるため、History API 依存のルーティングを避けると設定が単純になる。
  */
 export function useTutorialProgress() {
+  // 表示中の画面。'home' がトップページ、'step' が各ステップ。
+  const view = ref(readViewFromHash())
   const currentStep = ref(readStepFromHash())
   const completedSteps = ref(new Set())
+
+  function readViewFromHash() {
+    return /^#step-\d+$/.test(window.location.hash) ? 'step' : 'home'
+  }
 
   function readStepFromHash() {
     const matched = /^#step-(\d+)$/.exec(window.location.hash)
@@ -28,8 +34,15 @@ export function useTutorialProgress() {
   function goToStep(number) {
     const next = clampStep(number)
     currentStep.value = next
-    // hash を書き換える。hashchange 側でも currentStep を同期する
+    view.value = 'step'
+    // hash を書き換える。hashchange 側でも同期する
     window.location.hash = `step-${next}`
+  }
+
+  function goHome() {
+    view.value = 'home'
+    // hash を空文字にすると URL 末尾に "#" が残るので、履歴ごと差し替える
+    history.replaceState(null, '', window.location.pathname + window.location.search)
   }
 
   function goNext() {
@@ -62,14 +75,12 @@ export function useTutorialProgress() {
   const isLastStep = computed(() => currentStep.value === totalSteps)
 
   function syncFromHash() {
+    // ブラウザの戻る・進むや、URL を直接編集された場合に追従する
+    view.value = readViewFromHash()
     currentStep.value = readStepFromHash()
   }
 
   onMounted(() => {
-    // 直接 #step-5 を開かれた場合に備え、初期表示でも hash を正規化する
-    if (!window.location.hash) {
-      window.location.hash = `step-${currentStep.value}`
-    }
     window.addEventListener('hashchange', syncFromHash)
   })
 
@@ -78,6 +89,8 @@ export function useTutorialProgress() {
   })
 
   return {
+    view,
+    goHome,
     currentStep,
     completedSteps,
     completedCount,

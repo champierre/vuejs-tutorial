@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { steps } from './data/steps.js'
 import { useTutorialProgress } from './composables/useTutorialProgress.js'
 import TutorialHeader from './components/tutorial/TutorialHeader.vue'
+import HomePage from './components/tutorial/HomePage.vue'
 import StepNavigation from './components/tutorial/StepNavigation.vue'
 import LessonStep from './components/tutorial/LessonStep.vue'
 import StateInspector from './components/tutorial/StateInspector.vue'
@@ -10,6 +11,8 @@ import DataFlowVisualizer from './components/tutorial/DataFlowVisualizer.vue'
 import TodoPlayground from './components/todo/TodoPlayground.vue'
 
 const {
+  view,
+  goHome,
   currentStep,
   completedSteps,
   completedCount,
@@ -19,6 +22,14 @@ const {
   goNext,
   markCompleted,
 } = useTutorialProgress()
+
+// 未完了の最初のステップ。全部終わっていれば Step 1 に戻る
+const resumeStep = computed(() => {
+  for (let n = 1; n <= totalSteps; n += 1) {
+    if (!completedSteps.value.has(n)) return n
+  }
+  return 1
+})
 
 const step = computed(
   () => steps.find((item) => item.number === currentStep.value) ?? steps[0],
@@ -51,10 +62,24 @@ watch(currentStep, () => {
 </script>
 
 <template>
-  <div class="shell">
-    <TutorialHeader />
+  <div class="shell" :class="{ 'shell--home': view === 'home' }">
+    <!-- トップページはヒーロー側にタイトルと中心メッセージがあるため、
+         ヘッダーは学習画面でのみ出す -->
+    <TutorialHeader v-if="view === 'step'" show-home-link @home="goHome" />
 
-    <div class="shell__body">
+    <main v-if="view === 'home'" class="shell__home">
+      <HomePage
+        :steps="steps"
+        :completed-steps="completedSteps"
+        :completed-count="completedCount"
+        :total-steps="totalSteps"
+        :resume-step="resumeStep"
+        @start="goToStep(resumeStep)"
+        @select="goToStep"
+      />
+    </main>
+
+    <div v-else class="shell__body">
       <aside class="shell__nav">
         <StepNavigation
           :steps="steps"
@@ -135,9 +160,15 @@ watch(currentStep, () => {
   gap: 0.85rem;
 }
 
-/* PC ではパネルごとに独立スクロールし、モバイルではページ全体を縦積みにする */
+.shell__home {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* PC ではパネルごとに独立スクロールし、モバイルではページ全体を縦積みにする。
+   トップページは 1 枚の文書なので、この制約から外してページ全体でスクロールさせる */
 @media (min-width: 901px) {
-  .shell {
+  .shell:not(.shell--home) {
     height: 100vh;
     overflow: hidden;
   }

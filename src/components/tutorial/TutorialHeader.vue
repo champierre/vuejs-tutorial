@@ -1,7 +1,18 @@
+<script setup>
+/**
+ * 学習画面のヘッダー。タイトルがトップページへの導線を兼ねる。
+ * (トップページ側ではこのヘッダー自体を表示しない)
+ */
+const emit = defineEmits(['home'])
+</script>
+
 <template>
   <header class="header">
     <div class="header__brand">
-      <h1 class="header__title">Vue Todo インタラクティブ・チュートリアル</h1>
+      <button type="button" class="header__title" @click="emit('home')">
+        <span class="header__back" aria-hidden="true">←</span>
+        Vue Todo インタラクティブ・チュートリアル
+      </button>
       <p class="header__lead">
         画面を操作するのではなく、状態を操作する。画面は状態の結果として決まる。
       </p>
@@ -23,9 +34,34 @@
 }
 
 .header__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
   font-size: 1rem;
+  font-weight: 700;
   letter-spacing: 0.01em;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.header__title:hover,
+.header__title:hover .header__back {
+  color: var(--accent);
+}
+
+.header__title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.header__back {
+  color: var(--text-muted);
 }
 
 .header__lead {
