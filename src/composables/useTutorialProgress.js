@@ -81,6 +81,11 @@ export function useTutorialProgress() {
   }
 
   onMounted(() => {
+    // #step-99 のような範囲外の hash は、クランプ後の値へ URL を揃えておく。
+    // 表示だけ Step 9 で URL が #step-99 のままだと、共有リンクが実態とずれる
+    if (view.value === 'step' && window.location.hash !== `#step-${currentStep.value}`) {
+      history.replaceState(null, '', `#step-${currentStep.value}`)
+    }
     window.addEventListener('hashchange', syncFromHash)
   })
 
