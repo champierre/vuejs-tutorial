@@ -131,10 +131,12 @@ watch(currentStep, () => {
   flex: 1;
   display: grid;
   /* 左: 進捗 / 中央: 説明と課題 / 右: 実行プレビュー
-     中央は読みやすさのため 46rem で頭打ちにし、余った幅はプレビュー側へ渡す。
-     中央カラムを 1fr にして中身だけ max-width で止めると、
-     広い画面でカラムの右側に空白の帯が残り、4 つ目のペインのように見えてしまう */
-  grid-template-columns: 15rem minmax(0, 46rem) minmax(23rem, 1fr);
+
+     中央・右とも上限を持たせ、余った幅は左右の余白として捨てる。
+     カラムを 1fr にして中身だけ max-width で止めると、広い画面で
+     カラムの右側に空白の帯が残り、4 つ目のペインのように見えてしまう。
+     逆に上限なしで余りを渡すと、Todo プレビューが横に間延びする */
+  grid-template-columns: 15rem minmax(0, 46rem) minmax(23rem, 30rem);
   min-height: 0;
 }
 
